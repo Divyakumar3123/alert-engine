@@ -14,11 +14,20 @@ const EvalPrefix = "EVAL:"
 // IsEval tells whether a symbol gets its ticks only from POST /eval/ticks.
 func IsEval(symbol string) bool { return strings.HasPrefix(symbol, EvalPrefix) }
 
-// Tick is one price of one symbol. Time is the time the source gave it, not the time it reached us.
+// Tick is one price of one symbol.
 type Tick struct {
-	Symbol string
-	Price  float64
-	Time   time.Time
+	Symbol  string
+	Price   float64
+	Time    time.Time // as its source gave it, which decides its candle: the exact moment in eval ticks, only the minute on the live feed
+	Arrived time.Time // when the live feed brought it; zero for eval ticks
+}
+
+// Moment is when the price came to be. The live feed does not say it, so there it is the moment of arrival.
+func (t Tick) Moment() time.Time {
+	if t.Arrived.IsZero() {
+		return t.Time
+	}
+	return t.Arrived
 }
 
 // Candle is the price movement of one interval.

@@ -122,6 +122,10 @@ func (e *Engine) tick(t market.Tick, received time.Time) {
 		}
 		s = e.symbolFor(t.Symbol)
 	}
+	if t.Time.Before(s.last) { // only on the live feed: eval ticks that go back are refused
+		s.correct(t)
+		return
+	}
 	e.changes.candles = append(e.changes.candles, s.step(t)...)
 	e.changes.symbols[s] = true
 	for _, w := range s.watches {
@@ -132,7 +136,7 @@ func (e *Engine) tick(t market.Tick, received time.Time) {
 		if !w.state.Seen {
 			before = nil // a new rule has no tick before its first one, so nothing can cross on it
 		}
-		e.advance(w, before, s.now, t.Time, received)
+		e.advance(w, before, s.now, t.Moment(), received)
 	}
 }
 

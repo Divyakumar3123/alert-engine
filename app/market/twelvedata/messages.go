@@ -23,6 +23,7 @@ func (f *Feed) readLoop(ctx context.Context, conn *websocket.Conn) {
 	for ctx.Err() == nil {
 		read, cancel := context.WithTimeout(ctx, 30*time.Second)
 		_, data, err := conn.Read(read)
+		arrived := time.Now().UTC().Truncate(time.Microsecond) // alerts show no more than that
 		cancel()
 		if err != nil {
 			return
@@ -39,12 +40,12 @@ func (f *Feed) readLoop(ctx context.Context, conn *websocket.Conn) {
 		case "subscribe-status", "unsubscribe-status":
 			f.acknowledge(msg)
 		case "price":
-			tick := market.Tick{Symbol: msg.Symbol, Time: time.Unix(*msg.Timestamp, 0).UTC(), Price: *msg.Price}
+			tick := market.Tick{Symbol: msg.Symbol, Price: *msg.Price, Time: time.Unix(*msg.Timestamp, 0).UTC(), Arrived: arrived}
 			f.mu.Lock()
 			wanted := f.wants[tick.Symbol]
 			if wanted {
 				f.status.Ticks++
-				f.status.LastTick = tick.Time
+				f.status.LastTick = arrived
 				// A price is the best proof of a subscription, also when its answer was lost or said "already subscribed".
 				f.confirmed[tick.Symbol] = true
 				delete(f.pending, tick.Symbol)

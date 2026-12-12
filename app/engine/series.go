@@ -16,6 +16,7 @@ type series struct {
 	offset   time.Duration   // where candles start within the interval: 30 minutes for hourly candles of US stocks
 	open     *market.Candle  // the candle being built; nil before the first tick
 	closed   []market.Candle // the latest one that a tick has closed; while an indicator waits for history, all since then
+	past     []market.Candle // what the indicators were computed from, in case the live feed corrects a close
 	studies  []*study
 	keep     bool // closed candles are saved, because nobody else has them
 	number   int  // of the latest history request
@@ -64,6 +65,8 @@ func (s *series) add(t market.Tick) (closed market.Candle, ok bool) {
 		}
 		candle := market.NewCandle(start, t.Price)
 		s.open = &candle
+	case start.Before(s.open.Start): // history already had the next candle
+		s.correct(t)
 	default:
 		s.open.Add(t.Price)
 	}
@@ -78,6 +81,44 @@ func (s *series) remember(closed market.Candle) {
 		s.closed = s.closed[:0]
 	}
 	s.closed = append(s.closed, closed)
+	if len(s.past) > 0 {
+		if most := s.needs(); len(s.past) > 2*most {
+			s.past = slices.Clone(s.past[len(s.past)-most:])
+		}
+		s.past = append(s.past, closed)
+	}
+}
+
+// correct gives a closed candle another last price and computes the indicators again.
+func (s *series) correct(t market.Tick) {
+	start := s.startOf(t.Time)
+	if s.startOf(t.Time.Add(time.Minute)).Equal(start) {
+		return // a later minute has given the candle its close
+	}
+	for _, candles := range [][]market.Candle{s.closed, s.past} {
+		for i, candle := range slices.Backward(candles) {
+			if candle.Start.Equal(start) {
+				candles[i].Add(t.Price)
+			}
+			if !candle.Start.After(start) {
+				break
+			}
+		}
+	}
+	for _, study := range s.studies {
+		if study.calc != nil && len(s.past) > 0 {
+			study.start(s.past)
+		}
+	}
+}
+
+// needs is how many closed candles the indicators on the series need for exact values.
+func (s *series) needs() int {
+	candles := 0
+	for _, study := range s.studies {
+		candles = max(candles, indicator.Warmup(study.name, study.params))
+	}
+	return candles
 }
 
 func (s *series) startOf(t time.Time) time.Time {
@@ -117,17 +158,13 @@ func (s *series) drop(gone *study) bool {
 
 // request asks for enough candles for every indicator on the series.
 func (s *series) request(symbol string) HistoryRequest {
-	candles := 0
-	for _, study := range s.studies {
-		candles = max(candles, indicator.Warmup(study.name, study.params))
-	}
 	s.number++
-	return HistoryRequest{Symbol: symbol, Interval: s.interval, Candles: candles + 1, Number: s.number} // and the open one
+	return HistoryRequest{Symbol: symbol, Interval: s.interval, Candles: s.needs() + 1, Number: s.number} // and the open one
 }
 
 // restart forgets the candles and makes every indicator wait. It returns how many wait.
 func (s *series) restart() int {
-	s.open, s.closed = nil, nil
+	s.open, s.closed, s.past = nil, nil, nil
 	for _, study := range s.studies {
 		study.calc = nil
 	}
@@ -144,6 +181,9 @@ func (s *series) warm(history []market.Candle, last time.Time) int {
 		}
 	}
 	closed := s.join(history)
+	if !s.keep { // nobody corrects the ticks of an eval symbol
+		s.past = closed
+	}
 	waiting := 0
 	for _, study := range s.studies {
 		if study.calc == nil {

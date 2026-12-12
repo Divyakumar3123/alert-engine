@@ -108,7 +108,12 @@ func TestFollowAndReconnect(t *testing.T) {
 	events := make(chan string, 10)
 	f, peers := startFeed(t, Handlers{
 		Connected: func() { events <- "connected" },
-		Tick:      func(tick market.Tick) { events <- fmt.Sprintf("%s:%g:%d", tick.Symbol, tick.Price, tick.Time.Unix()) },
+		Tick: func(tick market.Tick) {
+			if time.Since(tick.Arrived) > time.Minute {
+				t.Errorf("arrived at %s", tick.Arrived)
+			}
+			events <- fmt.Sprintf("%s:%g:%d", tick.Symbol, tick.Price, tick.Time.Unix())
+		},
 	}, "A")
 	peer := receive(t, peers)
 	f.Follow([]string{"A", "temporary"})
@@ -129,7 +134,7 @@ func TestFollowAndReconnect(t *testing.T) {
 		}
 	}
 	status := f.Status()
-	if !status.Connected || status.Since.IsZero() || status.Ticks != 2 || status.LastTick.Unix() != 101 || !slices.Equal(status.Confirmed, []string{"A", "B"}) || !slices.Equal(status.Refused, []string{"BAD"}) {
+	if !status.Connected || status.Since.IsZero() || status.Ticks != 2 || time.Since(status.LastTick) > time.Minute || !slices.Equal(status.Confirmed, []string{"A", "B"}) || !slices.Equal(status.Refused, []string{"BAD"}) {
 		t.Fatal(status)
 	}
 	f.Follow([]string{"B", "BAD"})

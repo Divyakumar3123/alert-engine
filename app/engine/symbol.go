@@ -73,11 +73,16 @@ func (s *symbol) step(t market.Tick) []keptCandle {
 			s.now[place] = source.read(t)
 		}
 	}
-	if t.Time.After(s.last) { // the live feed may be a little out of order
-		s.last = t.Time
-	}
-	s.price = t.Price
+	s.last, s.price = t.Time, t.Price
 	return kept
+}
+
+// correct takes a price that belongs to an earlier minute than the latest one: the live feed corrects the close of a candle. It is
+// not the price now, so no rule is checked on it. An indicator that it moves counts from the next tick on.
+func (s *symbol) correct(t market.Tick) {
+	for _, series := range s.series {
+		series.correct(t)
+	}
 }
 
 // place finds where an operand's value is. use must have been called for it.
