@@ -145,6 +145,44 @@ func TestReconnectRejectsStaleHistoryAndKeepsLatch(t *testing.T) {
 	}
 }
 
+func TestCrossingFiresOnFirstTickAfterHistoryReturns(t *testing.T) {
+	b := newBench(t)
+	cross := compare(price, "crosses_above", `{"value":100}`)
+	positive := compare(indicatorOperand("sma", "1min"), "gt", `{"value":0}`)
+	r := b.add("AAPL", `{"all":[`+cross+","+positive+`]}`)
+	b.History(takeHistory(t, b, "1min"), minuteHistory(90, 90, 90, 90))
+	b.live("AAPL", start, 99)
+	b.Reconnected()
+	b.wait()
+	req := takeHistory(t, b, "1min")
+	b.live("AAPL", start.Add(time.Second), 101, 102)
+	b.History(req, minuteHistory(90, 90, 90, 102))
+	b.live("AAPL", start.Add(3*time.Second), 103, 104)
+	if got := b.fired(r); got != "AAPL@3" || b.all()[0].Values["price"] != 103 {
+		t.Fatalf("want one alert at 103 after the wait, got %+v", b.all())
+	}
+}
+
+func TestReplacementSeriesIgnoresDroppedSeriesHistory(t *testing.T) {
+	b := newBench(t)
+	old := b.add("AAPL", compare(indicatorOperand("sma", "1min"), "gt", `{"value":80}`))
+	stale := takeHistory(t, b, "1min")
+	if err := b.Remove(t.Context(), "trader", old.ID); err != nil {
+		t.Fatal(err)
+	}
+	long := `{"indicator":{"name":"sma","interval":"1min","time_period":400}}`
+	r := b.add("AAPL", compare(long, "gt", `{"value":80}`))
+	current := takeHistory(t, b, "1min")
+	prices := make([]float64, 1000)
+	for i := range prices {
+		prices[i] = 90
+	}
+	b.History(stale, minuteHistory(prices[:300]...))
+	b.History(current, minuteHistory(prices...))
+	b.live("AAPL", start, 90)
+	checkOneIndicator(t, b, r.ID, "AAPL", 0, 90)
+}
+
 func TestUSStockHourlyCandlesStartAtHalfPast(t *testing.T) {
 	b := newBench(t)
 	r := b.add("AAPL", compare(indicatorOperand("sma", "1h"), "gt", `{"value":0}`))

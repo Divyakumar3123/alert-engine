@@ -27,6 +27,26 @@ func TestLatePriceIsACorrection(t *testing.T) {
 	}
 }
 
+func TestCorrectedAverageDoesNotCrossOnTheNextTick(t *testing.T) {
+	for _, test := range []string{"same minute", "after restart"} {
+		t.Run(test, func(t *testing.T) {
+			b := newBench(t)
+			r := b.add("AAPL", compare(indicatorOperand("sma", "1min"), "crosses_above", `{"value":100}`))
+			b.History(takeHistory(t, b, "1min"), minuteHistory(90, 90, 90, 90))
+			b.live("AAPL", start, 90)
+			b.live("AAPL", start.Add(-time.Minute), 130) // the corrected average is now above 100
+			if test == "after restart" {
+				b.restart()
+				b.History(takeHistory(t, b, "1min"), minuteHistory(90, 90, 130, 90))
+			}
+			b.live("AAPL", start.Add(time.Second), 90)
+			if got := b.fired(r); got != "" {
+				t.Fatalf("a correction created a crossing at %q", got)
+			}
+		})
+	}
+}
+
 func TestCorrectionOfALongerCandleCountsOnlyForItsLastMinute(t *testing.T) {
 	b := newBench(t)
 	r := b.add("AAPL", compare(indicatorOperand("sma", "5min"), "gt", `{"value":35}`))

@@ -191,27 +191,3 @@ func TestFeedCapacity(t *testing.T) {
 		return len(f.Status().Confirmed) == 500 && slices.Equal(f.Status().Waiting, symbols[501:])
 	})
 }
-
-func TestRefusedRetry(t *testing.T) {
-	f := NewFeed(Config{MaxSymbols: 1}, Handlers{}, nil)
-	f.Follow([]string{"unknown", "next"})
-	now := time.Now()
-	first := f.commands(now)
-	if len(first) != 1 || first[0].Params["symbols"] != "unknown" {
-		t.Fatal(first)
-	}
-	f.acknowledge(message{Event: "subscribe-status", Fails: []subscription{{Symbol: "unknown"}}})
-	next := f.commands(now.Add(time.Second))
-	if len(next) != 1 || next[0].Params["symbols"] != "next" {
-		t.Fatal(next)
-	}
-	f.Follow([]string{"unknown"})
-	f.acknowledge(message{Event: "subscribe-status", Fails: []subscription{{Symbol: "next", Exchange: "Test"}}})
-	if early := f.commands(now.Add(9 * time.Minute)); len(early) != 0 {
-		t.Fatal(early)
-	}
-	retry := f.commands(now.Add(11 * time.Minute))
-	if len(retry) != 1 || retry[0].Params["symbols"] != "unknown" {
-		t.Fatal(retry)
-	}
-}

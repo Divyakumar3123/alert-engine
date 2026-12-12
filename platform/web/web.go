@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -85,10 +86,10 @@ func Body(c *gin.Context) ([]byte, error) {
 func NewRouter(log *slog.Logger) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.New()
-	router.UseRawPath = true // a user_id may contain an encoded slash
-	router.UnescapePathValues = true
+	router.UseEscapedPath = true      // a user_id may contain an encoded slash
+	router.UnescapePathValues = false // decodeParams does it
 	router.HandleMethodNotAllowed = true
-	router.Use(recovery(log), logRequests(log))
+	router.Use(recovery(log), logRequests(log), decodeParams)
 	router.NoRoute(func(c *gin.Context) {
 		Fail(c, http.StatusNotFound, fmt.Sprintf("%s %s does not exist; the API is described in /openapi.json", c.Request.Method, c.Request.URL.Path))
 	})
@@ -96,6 +97,18 @@ func NewRouter(log *slog.Logger) *gin.Engine {
 		Fail(c, http.StatusMethodNotAllowed, fmt.Sprintf("%s is not allowed on %s; the API is described in /openapi.json", c.Request.Method, c.Request.URL.Path))
 	})
 	return router
+}
+
+// decodeParams decodes the values in the path. Gin would read them like a query, where + means a space.
+func decodeParams(c *gin.Context) {
+	for i, param := range c.Params {
+		value, err := url.PathUnescape(param.Value)
+		if err != nil {
+			Fail(c, http.StatusBadRequest, fmt.Sprintf("%s: %s", param.Key, err))
+			return
+		}
+		c.Params[i].Value = value
+	}
 }
 
 func recovery(log *slog.Logger) gin.HandlerFunc {

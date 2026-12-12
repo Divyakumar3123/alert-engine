@@ -32,7 +32,10 @@ type study struct {
 
 func (s *study) value(output string) rule.Value {
 	v, ok := s.calc.Value(output)
-	return rule.Value{V: v, OK: ok}
+	if !ok {
+		return rule.Value{}
+	}
+	return rule.Known(v)
 }
 
 // start makes a fresh calculator and gives it closed candles, oldest first.
@@ -159,7 +162,7 @@ func (s *series) drop(gone *study) bool {
 // request asks for enough candles for every indicator on the series.
 func (s *series) request(symbol string) HistoryRequest {
 	s.number++
-	return HistoryRequest{Symbol: symbol, Interval: s.interval, Candles: s.needs() + 1, Number: s.number} // and the open one
+	return HistoryRequest{Symbol: symbol, Interval: s.interval, Candles: s.needs() + 1, Number: s.number, series: s} // and the open one
 }
 
 // restart forgets the candles and makes every indicator wait. It returns how many wait.

@@ -126,8 +126,9 @@ func digest(reply twelvedata.Series, rows int, now time.Time, dates []string) *s
 	for line := range s.lines {
 		values := make([]rule.Value, len(closed))
 		for i, row := range closed {
-			v, ok := row.Values[line]
-			values[i] = rule.Value{V: v, OK: ok}
+			if v, ok := row.Values[line]; ok {
+				values[i] = rule.Known(v)
+			}
 		}
 		dropUnready(values, len(reply.Rows) < rows)
 		s.lines[line] = values

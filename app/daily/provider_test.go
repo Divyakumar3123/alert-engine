@@ -21,6 +21,7 @@ type provider struct {
 	lines   map[string]map[string][]float64 // values by "time_series" and symbol, oldest first; the last one is Friday's
 	zone    string
 	kind    string
+	funds   map[string]bool
 	facts   map[string]map[string]any // replies by "earnings AAPL"
 	failing map[string]bool           // symbols
 
@@ -57,6 +58,9 @@ func (p *provider) Series(_ context.Context, endpoint string, query url.Values, 
 			continue
 		}
 		reply := twelvedata.Series{Type: p.kind, Timezone: p.zone}
+		if p.funds[symbol] {
+			reply.Type = "ETF"
+		}
 		for i := range min(rows, len(values)) {
 			reply.Rows = append(reply.Rows, twelvedata.Row{Time: date(i), Values: map[string]float64{line: values[len(values)-1-i]}})
 		}
@@ -87,6 +91,37 @@ func (p *provider) data() *Data {
 	d := NewData(p)
 	d.now = func() time.Time { return saturday }
 	return d
+}
+
+func TestMixedEarningsSkipFundsAndReturnStocks(t *testing.T) {
+	closes := make(map[string][]float64)
+	p := &provider{
+		lines: map[string]map[string][]float64{"time_series": closes},
+		kind:  "Common Stock",
+		funds: make(map[string]bool),
+		facts: make(map[string]map[string]any),
+	}
+	var symbols []string
+	for i := range 500 {
+		stock, fund := fmt.Sprintf("STOCK%d", i), fmt.Sprintf("ETF%d", i)
+		symbols = append(symbols, stock, fund)
+		p.funds[fund] = true
+	}
+	for _, symbol := range symbols {
+		closes[symbol] = []float64{100}
+		p.facts["earnings "+symbol] = map[string]any{"surprise_prc": 1}
+	}
+	got := p.data().window(31).Facts(t.Context(), "earnings", symbols)
+	for _, symbol := range symbols {
+		f, ok := got[symbol]
+		wantReply := !p.funds[symbol]
+		if !ok || f.Err != nil || (len(f.Reply) > 0) != wantReply {
+			t.Fatalf("wrong earnings for %s: %+v", symbol, f)
+		}
+	}
+	if p.objects != 500 {
+		t.Fatalf("got %d earnings calls, want 500 stocks only", p.objects)
+	}
 }
 
 func newRule(t *testing.T, body string) *rule.Rule {

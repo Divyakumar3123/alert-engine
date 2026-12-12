@@ -3,6 +3,7 @@ package twelvedata
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -54,10 +55,13 @@ func send(ctx context.Context, conn *websocket.Conn, cmd command) bool {
 	return conn.Write(write, websocket.MessageText, data) == nil
 }
 
-// Reserve places before writing. Only an unsubscribe acknowledgement frees a place.
+// Reserve places before writing. A confirmed symbol keeps its place until removal is acknowledged.
 func (f *Feed) commands(now time.Time) []command {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	expired := func(_ string, sent time.Time) bool { return now.Sub(sent) >= 30*time.Second }
+	maps.DeleteFunc(f.pending, expired)
+	maps.DeleteFunc(f.removing, expired)
 	for len(f.sent) > 0 && now.Sub(f.sent[0]) >= time.Minute {
 		f.sent = f.sent[1:]
 	}
@@ -65,11 +69,11 @@ func (f *Feed) commands(now time.Time) []command {
 		return nil
 	}
 	var commands []command
-	queue := func(action string, symbols []string, inFlight map[string]bool) {
+	queue := func(action string, symbols []string, inFlight map[string]time.Time) {
 		for len(symbols) > 0 && len(f.sent) < changesPerMinute {
 			n := min(len(symbols), perMessage)
 			for _, s := range symbols[:n] {
-				inFlight[s] = true
+				inFlight[s] = now
 			}
 			params := map[string]string{"symbols": strings.Join(symbols[:n], ",")}
 			commands = append(commands, command{Action: action, Params: params})
@@ -79,7 +83,7 @@ func (f *Feed) commands(now time.Time) []command {
 	}
 	var remove, add []string
 	for s := range f.confirmed {
-		if !f.wants[s] && !f.removing[s] {
+		if _, removing := f.removing[s]; !f.wants[s] && !removing {
 			remove = append(remove, s)
 		}
 	}
@@ -95,7 +99,8 @@ func (f *Feed) commands(now time.Time) []command {
 		if len(add) >= free {
 			break
 		}
-		if f.confirmed[s] || f.pending[s] || now.Before(f.refused[s]) || now.Before(f.creditWait[s]) {
+		_, pending := f.pending[s]
+		if f.confirmed[s] || pending || now.Before(f.refused[s]) || now.Before(f.creditWait[s]) {
 			continue
 		}
 		add = append(add, s)
@@ -125,7 +130,7 @@ func (f *Feed) acknowledge(msg message) {
 	}
 	for _, item := range msg.Success {
 		s := item.Symbol
-		if f.pending[s] {
+		if _, pending := f.pending[s]; pending {
 			delete(f.pending, s)
 			f.confirmed[s] = true
 			delete(f.refused, s)
@@ -134,7 +139,7 @@ func (f *Feed) acknowledge(msg message) {
 	}
 	for _, item := range msg.Fails {
 		s := item.Symbol
-		if f.confirmed[s] || !f.pending[s] {
+		if _, pending := f.pending[s]; f.confirmed[s] || !pending {
 			continue
 		}
 		delete(f.pending, s)

@@ -28,6 +28,7 @@ type Market interface {
 // HistoryRequest asks for the latest candles of a symbol. Number tells the answer to the latest request from a late answer to
 // an older one.
 type HistoryRequest struct {
+	series   *series // A replacement series can reuse the same request number.
 	Symbol   string
 	Interval market.Interval
 	Candles  int

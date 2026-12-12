@@ -38,8 +38,8 @@ type Feed struct {
 	wanted     []string
 	wants      map[string]bool
 	confirmed  map[string]bool
-	pending    map[string]bool
-	removing   map[string]bool
+	pending    map[string]time.Time
+	removing   map[string]time.Time
 	refused    map[string]time.Time
 	creditWait map[string]time.Time
 	sent       []time.Time
@@ -59,8 +59,8 @@ func NewFeed(cfg Config, h Handlers, log *slog.Logger) *Feed {
 		cfg: cfg, handlers: h, log: log,
 		wants:      make(map[string]bool),
 		confirmed:  make(map[string]bool),
-		pending:    make(map[string]bool),
-		removing:   make(map[string]bool),
+		pending:    make(map[string]time.Time),
+		removing:   make(map[string]time.Time),
 		refused:    make(map[string]time.Time),
 		creditWait: make(map[string]time.Time),
 	}

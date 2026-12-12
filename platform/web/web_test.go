@@ -94,6 +94,8 @@ func TestUserPathDecodesOnce(t *testing.T) {
 		{"दिव्या", "दिव्या"},
 		{"a%20b%2Fc", "a b/c"},
 		{"a%2Bb%2Fc", "a+b/c"},
+		{"a+b%2Fc", "a+b/c"},
+		{"a%2520b", "a%20b"},
 	} {
 		checkUser(t, router, tc.path, tc.want)
 	}
@@ -102,7 +104,23 @@ func TestUserPathDecodesOnce(t *testing.T) {
 	}
 }
 
-func TestLiteralPlusWithEncodedSlash(t *testing.T) {
-	t.Skip("BUG: a+b%2Fc resolves to the user a b/c instead of a+b/c")
-	checkUser(t, userRouter(), "a+b%2Fc", "a+b/c")
+func TestRuleAndFilePathsDecodeOnce(t *testing.T) {
+	router := NewRouter(slog.New(slog.DiscardHandler))
+	router.GET("/users/:user_id/rules/:rule_id/backtest", func(c *gin.Context) {
+		c.String(200, "%s", c.Param("rule_id"))
+	})
+	router.GET("/static/*file", func(c *gin.Context) {
+		c.String(200, "%s", c.Param("file"))
+	})
+	for path, want := range map[string]string{
+		"/users/a+b%2Fc/rules/a+b%2Fc/backtest": "a+b/c",
+		"/users/a/rules/r%252F1/backtest":       "r%2F1",
+		"/static/a+b%20c%2520.js":               "/a+b c%20.js",
+	} {
+		answer := httptest.NewRecorder()
+		router.ServeHTTP(answer, httptest.NewRequest("GET", path, nil))
+		if answer.Code != 200 || answer.Body.String() != want {
+			t.Errorf("%q got %d %q, want 200 %q", path, answer.Code, answer.Body.String(), want)
+		}
+	}
 }

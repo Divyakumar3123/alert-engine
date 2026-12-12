@@ -44,10 +44,22 @@ func (b *bench) reasons() []string {
 	return list
 }
 
+func TestFirstListFiresOnlyForNewsAfterRuleCreation(t *testing.T) {
+	b := newBench(t)
+	r := b.add("AAPL", newsCame)
+	for range 2 {
+		b.happened(r, "AAPL", news("old", r.Created.Add(-time.Minute), 1),
+			news("at creation", r.Created, 1), news("new", r.Created.Add(time.Minute), 1))
+	}
+	if got := b.reasons(); !slices.Equal(got, []string{"AAPL: about new"}) {
+		t.Fatalf("want just the new headline once, got %q", got)
+	}
+}
+
 func TestEachPieceOfNewsFiresOnce(t *testing.T) {
 	b := newBench(t)
 	r := b.add("AAPL MSFT", newsCame)
-	now := time.Now()
+	now := r.Created
 	b.happened(r, "AAPL", news("old", now, 1)) // what is there when the rule is made
 	b.happened(r, "MSFT")                      // nothing yet
 	for range 2 {                              // the same list comes again

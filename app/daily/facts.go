@@ -39,18 +39,20 @@ func (w window) Facts(ctx context.Context, endpoint string, symbols []string) ma
 	candles := w.candles(ctx, symbols)
 	found := make(map[string]rule.Facts, len(symbols))
 	var mu sync.Mutex
+	put := func(symbol string, got rule.Facts) {
+		mu.Lock()
+		defer mu.Unlock()
+		found[symbol] = got
+	}
 	var all sync.WaitGroup
 	for _, symbol := range symbols {
 		if c := candles[symbol]; c == nil || endpoint == "earnings" && c.kind == "ETF" {
 			// The task says a fund has no earnings, although the API returns rows for some of them.
-			found[symbol] = rule.Facts{}
+			put(symbol, rule.Facts{})
 			continue
 		}
 		all.Go(func() {
-			got := w.company(ctx, endpoint, symbol)
-			mu.Lock()
-			defer mu.Unlock()
-			found[symbol] = got
+			put(symbol, w.company(ctx, endpoint, symbol))
 		})
 	}
 	all.Wait()

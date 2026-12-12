@@ -24,9 +24,8 @@ const (
 	lateEvent = 24 * time.Hour
 )
 
-// Happened checks a daily rule once for each event it has not been told about, by symbol and oldest first. The first list of a
-// symbol only says where the rule begins. The ids are saved together with the alerts, so no event fires twice, also after a
-// kill.
+// Happened checks a daily rule once per new event, by symbol and oldest first. On the first list only events after
+// rule creation can fire. The ids are saved with the alerts so a restart cannot fire them again.
 func (e *Engine) Happened(ctx context.Context, ruleID string, events map[string][]Event) error {
 	return e.send(ctx, time.Time{}, func() error {
 		watches := e.watches[ruleID]
@@ -50,7 +49,7 @@ func (e *Engine) happened(w *watch, events []Event) {
 			continue
 		}
 		known = append(known, event.ID)
-		if first || event.At.Before(w.rule.Created.Add(-lateEvent)) {
+		if (first && !event.At.After(w.rule.Created)) || event.At.Before(w.rule.Created.Add(-lateEvent)) {
 			continue
 		}
 		candles := w.state.Latch

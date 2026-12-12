@@ -77,11 +77,16 @@ func (s *symbol) step(t market.Tick) []keptCandle {
 	return kept
 }
 
-// correct takes a price that belongs to an earlier minute than the latest one: the live feed corrects the close of a candle. It is
-// not the price now, so no rule is checked on it. An indicator that it moves counts from the next tick on.
+// correct fixes an earlier close without changing the current price or checking rules. The next tick compares against
+// the corrected indicators so the correction itself cannot cause a crossing.
 func (s *symbol) correct(t market.Tick) {
 	for _, series := range s.series {
 		series.correct(t)
+	}
+	for place, source := range s.sources {
+		if source != nil && len(source.uses) > 0 && !source.waits() {
+			s.now[place] = source.read(t)
+		}
 	}
 }
 
@@ -163,7 +168,7 @@ func (s *symbol) ready(w *watch) bool {
 // warm starts the waiting indicators of one interval from history.
 func (s *symbol) warm(request HistoryRequest, candles []market.Candle) {
 	for _, series := range s.series {
-		if series.interval == request.Interval && series.number == request.Number {
+		if series == request.series && series.number == request.Number {
 			s.waiting -= series.warm(candles, s.last)
 		}
 	}

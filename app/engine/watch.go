@@ -19,6 +19,7 @@ type watch struct {
 	check  rule.Check
 	reads  []read
 	state  watchState
+	held   rule.Frame // last check before waiting for history
 	latest rule.Frame // of a daily rule: the values on the latest candle it was given, for whoever looks; not saved
 }
 
@@ -57,8 +58,8 @@ func (e *Engine) add(r *rule.Rule, states map[string]watchState) {
 	}
 }
 
-// remove stops a rule on all of its symbols. A live symbol without rules is forgotten and no longer followed. An eval symbol
-// stays, because only the engine knows the time of its last tick and its candles.
+// remove stops a rule on all of its symbols. Only eval symbols that have had a tick stay after their last rule goes,
+// because only the engine knows the time of that tick and their candles.
 func (e *Engine) remove(watches []*watch) {
 	for _, w := range watches {
 		s := e.symbols[w.symbol]
@@ -69,11 +70,14 @@ func (e *Engine) remove(watches []*watch) {
 		for _, o := range rule.Operands(w.rule.Tree) {
 			s.release(o)
 		}
-		if len(s.watches) == 0 && !market.IsEval(s.name) {
+		eval := market.IsEval(s.name)
+		if len(s.watches) == 0 && (!eval || s.last.IsZero()) {
 			delete(e.symbols, s.name)
 			delete(e.changes.symbols, s)
-			e.changes.forgotten[s.name] = true
-			e.changes.follow = true
+			if !eval {
+				e.changes.forgotten[s.name] = true
+				e.changes.follow = true
+			}
 		}
 	}
 	e.changes.forget(watches)
@@ -123,17 +127,25 @@ func (e *Engine) tick(t market.Tick, received time.Time) {
 		}
 		s = e.symbolFor(t.Symbol)
 	}
+	e.changes.symbols[s] = true
 	if t.Time.Before(s.last) { // only on the live feed: eval ticks that go back are refused
 		s.correct(t)
 		return
 	}
 	e.changes.candles = append(e.changes.candles, s.step(t)...)
-	e.changes.symbols[s] = true
 	for _, w := range s.watches {
 		if s.waiting > 0 && !s.ready(w) {
+			// Compare the last check with the first one after the wait. A price that crosses and
+			// comes back during the wait is missed because we do not replay ticks.
+			if w.held == nil {
+				w.held = slices.Clone(s.before)
+			}
 			continue
 		}
 		before := s.before
+		if w.held != nil {
+			before, w.held = w.held, nil
+		}
 		if !w.state.Seen {
 			before = nil // a new rule has no tick before its first one, so nothing can cross on it
 		}
