@@ -39,7 +39,7 @@ All nine are built.
 
 | Level | How it was checked, 12 Dec |
 |---|---|
-| 1 · Daily data | The public script on the public link: 13 of 13. 200 random rules on five other symbols equal a separate calculation from the API's values. `app/daily/*_test.go` |
+| 1 · Daily data | The public script on the public link: 13 of 13. Of 200 random rules on five other symbols 199 equal a separate calculation from the API's values; the limit of the last one is a value that the API itself rounds differently from call to call. `app/daily/*_test.go` |
 | 2 · Stream | The public script on the public link: 9 of 9. `app/market/twelvedata/feed_test.go` (loss of the connection, refused symbols) |
 | 3 · Restart | The public script after a forced kill: 3 of 3. `checks/reference.py` stopped half way by a kill: nothing missing, nothing twice |
 | 4 · Indicators on the stream | `checks/reference.py`: 120 random rules, 4,000 ticks: 3,737 of 3,737 alerts, 8,712 values without a difference. The six formulas against the API's own values on AAPL, TSLA, BTC/USD and ETH/USD: equal to about 10 decimals |
@@ -178,4 +178,4 @@ After a reconnect the engine asks for fresh history, which takes about a second.
 | From sending to saved: half, 99%, worst | 21 ms, 78 ms, 111 ms | 0.57 s, 1.4 s, 1.4 s, with one second of ticks in each request and the network from India in it |
 | Back after a restart | 0.5 s | 1.4 s |
 
-On the live feed the public link needs LIVE from the arrival of a price to the saved alert (`speed` in [/status](https://alert-engine-production-c4e46412.up.railway.app/status)).
+On the live feed the public link has half of the prices checked and their alerts saved within 5 ms of their arrival, and 99% within 100 ms (`speed` in [/status](https://alert-engine-production-c4e46412.up.railway.app/status) shows it now).
