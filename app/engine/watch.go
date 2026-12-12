@@ -30,7 +30,8 @@ type read struct {
 // watchState is what must survive a restart.
 type watchState struct {
 	rule.Latch
-	Last time.Time `json:"last,omitzero"` // the latest daily candle that was checked
+	Last  time.Time `json:"last,omitzero"`  // the latest daily candle that was checked
+	Known []string  `json:"known,omitzero"` // the ids of the events it was told about, the latest last; nil before the first list
 }
 
 // add starts a rule on each of its symbols, with the states it had before a restart.
@@ -136,15 +137,15 @@ func (e *Engine) tick(t market.Tick, received time.Time) {
 }
 
 // advance checks a rule on its newest values. This is the only place where an alert is born, so the rule "once when it turns
-// true, again only after it was false" is written once.
-func (e *Engine) advance(w *watch, before, now rule.Frame, at, received time.Time) {
+// true, again only after it was false" is written once. It tells whether there is one.
+func (e *Engine) advance(w *watch, before, now rule.Frame, at, received time.Time) (fired bool) {
 	was := w.state.Latch
-	fires := w.state.Step(w.check(before, now))
+	fired = w.state.Step(w.check(before, now))
 	if w.state.Latch != was {
 		e.changes.watches[w] = true
 	}
-	if !fires {
-		return
+	if !fired {
+		return false
 	}
 	values := make(map[string]float64, len(w.reads))
 	for _, r := range w.reads {
@@ -158,4 +159,5 @@ func (e *Engine) advance(w *watch, before, now rule.Frame, at, received time.Tim
 		User: w.rule.User, RuleID: w.rule.ID, RuleName: w.rule.Name, Symbol: w.symbol,
 		Triggered: at, Detected: e.now().Truncate(time.Microsecond), Received: received.Truncate(time.Microsecond), Values: values,
 	})
+	return true
 }

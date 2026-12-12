@@ -47,14 +47,19 @@ var priceOperand = operandKind{
 	name:   "price",
 	doc:    "the latest tick in live rules, the close of the latest closed daily candle in daily rules and backtests",
 	schema: map[string]any{"type": "object", "additionalProperties": false},
-	parse: func(raw json.RawMessage, at path) (Operand, error) {
+	parse:  withoutSettings(Price{}),
+}
+
+// withoutSettings reads an operand that is written with nothing in it, such as {"price": {}}.
+func withoutSettings(o Operand) func(json.RawMessage, path) (Operand, error) {
+	return func(raw json.RawMessage, at path) (Operand, error) {
 		parts, err := at.object(raw)
 		if err != nil {
 			return nil, err
 		}
 		for name := range parts {
-			return nil, at.key(name).errorf("is not known; price has no settings, write {\"price\": {}}")
+			return nil, at.key(name).errorf("is not known; %s has no settings, write {%q: {}}", o.Key(), o.Key())
 		}
-		return Price{}, nil
-	},
+		return o, nil
+	}
 }

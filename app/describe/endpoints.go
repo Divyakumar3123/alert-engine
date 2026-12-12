@@ -78,7 +78,7 @@ func eventEndpoints() []endpoint {
 			body:        object(obj{"ticks": array(ref("Tick"))}), request: obj{"ticks": ticks}, code: "200",
 			response: object(obj{"accepted": count}), example: obj{"accepted": len(ticks)}, errors: []string{"400", "413"}},
 		{method: "get", path: userPath + "/alerts", id: "listAlerts", query: since,
-			description: "Oldest detection first. Deduplicate by alert_id when polling. triggered_at is the tick time or candle date at midnight UTC.",
+			description: "Oldest detection first. Deduplicate by alert_id when polling. triggered_at is the tick time, the candle date at midnight UTC, or the time the news was published.",
 			code:        "200", response: object(obj{"alerts": array(ref("Alert"))}), example: obj{"alerts": []obj{firing}}, errors: []string{"400"}},
 		{method: "get", path: userPath + "/overview", id: "getOverview",
 			description: "See why a symbol is waiting, whether its rule is false (watching) or true, and how often it fired.",

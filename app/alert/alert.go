@@ -17,6 +17,7 @@ type Alert struct {
 	Detected  time.Time          // when the engine found it
 	Received  time.Time          // when the tick reached the engine; zero for daily rules
 	Values    map[string]float64 // what each operand was worth
+	Headline  string             // what the news said, when news made it fire
 }
 
 // MarshalJSON writes the alert the way the API shows it.
@@ -30,7 +31,8 @@ func (a Alert) MarshalJSON() ([]byte, error) {
 		Detected  string             `json:"detected_at"`
 		Received  string             `json:"received_at,omitempty"`
 		Values    map[string]float64 `json:"values"`
-	}{a.ID, a.RuleID, a.RuleName, a.Symbol, Stamp(a.Triggered), Stamp(a.Detected), "", a.Values}
+		Headline  string             `json:"headline,omitempty"`
+	}{a.ID, a.RuleID, a.RuleName, a.Symbol, Stamp(a.Triggered), Stamp(a.Detected), "", a.Values, a.Headline}
 	if !a.Received.IsZero() {
 		shown.Received = Stamp(a.Received)
 	}

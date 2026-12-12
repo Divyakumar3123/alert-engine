@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Divyakumar3123/alert-engine/app/engine"
 	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
@@ -54,6 +55,22 @@ func (d *Data) steps(ctx context.Context, operands []rule.DailyOperand, symbols 
 		found[symbol] = h
 	}
 	return found
+}
+
+// Latest is what operands are worth on the latest closed candle of each symbol, for checks that come between candles. A symbol that
+// has no candles has no values. One whose data cannot be read now is left out: ask again.
+func (d *Data) Latest(ctx context.Context, operands []rule.DailyOperand, symbols []string) map[string]engine.Moment {
+	latest := make(map[string]engine.Moment, len(symbols))
+	for symbol, h := range d.steps(ctx, operands, symbols, 1) {
+		moment := engine.Moment{Now: make(rule.Frame, len(operands))}
+		if len(h.steps) > 0 {
+			moment.Before, moment.Now = h.steps[0].before, h.steps[0].now
+		}
+		if h.err == nil {
+			latest[symbol] = moment
+		}
+	}
+	return latest
 }
 
 // lineUp makes the steps of the last candles.

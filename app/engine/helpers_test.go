@@ -15,6 +15,7 @@ type savedAlert struct {
 	Triggered time.Time          `json:"triggered_at"`
 	Detected  time.Time          `json:"detected_at"`
 	Values    map[string]float64 `json:"values"`
+	Headline  string             `json:"headline"`
 }
 
 func readAlerts(alerts *alert.Repository, user string) ([]savedAlert, error) {

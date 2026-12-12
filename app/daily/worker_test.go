@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -135,5 +136,25 @@ func TestCompanyNumbersAreReadOncePerDay(t *testing.T) {
 	read()
 	if p.objects != 2 {
 		t.Errorf("%d calls after 21 hours, want 2: numbers must never be older than a day", p.objects)
+	}
+}
+
+func TestLatestValuesForChecksBetweenCandles(t *testing.T) {
+	p := &provider{
+		lines:   map[string]map[string][]float64{"time_series": {"AAPL": {98, 99, 101}, "MSFT": {1, 2}}},
+		failing: map[string]bool{"MSFT": true},
+	}
+	newsAbove := `{"all": [` + compare(`{"news": {}}`, "gt", number(0)) + `, ` + compare(price, "gt", number(100)) + `]}`
+	operands, err := rule.DailyOperands(newRule(t, on(`"AAPL"`, newsAbove)).Tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := p.data().Latest(t.Context(), operands, []string{"AAPL", "MSFT", "NONE"})
+	want := map[string]engine.Moment{
+		"AAPL": {Before: rule.Frame{rule.Known(0), rule.Known(99)}, Now: rule.Frame{rule.Known(0), rule.Known(101)}},
+		"NONE": {Now: rule.Frame{{}, {}}}, // no candles, but news can still come
+	}
+	if !reflect.DeepEqual(got, want) { // MSFT cannot be read now
+		t.Errorf("got %+v, want %+v", got, want)
 	}
 }

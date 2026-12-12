@@ -42,11 +42,11 @@ func schemas(cat catalog) obj {
 	}
 	input := object(ruleFields, "name")
 	input["description"] = "Each symbol fires once when the whole condition becomes true. It can fire again only after the condition becomes false, even across restarts. " +
-		"Price alone and intraday indicators use live ticks. A company field or a daily indicator selects closed daily candles. Do not mix those with intraday indicators. " +
+		"Price alone and intraday indicators use live ticks. A company field, news or a daily indicator selects closed daily candles. Do not mix those with intraday indicators. " +
 		"See /catalog for indicator parameters, output lines and live availability."
 	saved := obj{
 		"rule_id": text, "created_at": timestamp, "text": text,
-		"kind": obj{"type": "string", "enum": []string{"live", "daily", "news"}},
+		"kind": obj{"type": "string", "enum": []string{string(rule.Live), string(rule.Daily)}},
 	}
 	maps.Copy(saved, ruleFields)
 
@@ -62,10 +62,14 @@ func schemas(cat catalog) obj {
 		"Alert": object(obj{
 			"alert_id": text, "rule_id": text, "rule_name": text, "symbol": text,
 			"triggered_at": timestamp, "detected_at": timestamp, "received_at": timestamp, "values": ref("Values"),
-		}, "received_at"),
-		"Backtest": object(obj{"alerts": array(object(obj{
-			"symbol": text, "triggered_at": obj{"type": "string", "format": "date"}, "values": ref("Values"),
-		}))}),
+			"headline": obj{"type": "string", "description": "What the news said, when news made the rule fire."},
+		}, "received_at", "headline"),
+		"Backtest": object(obj{
+			"alerts": array(object(obj{
+				"symbol": text, "triggered_at": obj{"type": "string", "format": "date"}, "values": ref("Values"),
+			})),
+			"no_data": obj{"type": "array", "items": text, "description": "Symbols without daily candles."},
+		}, "no_data"),
 		"Catalog": catalogSchema(), "Overview": overviewSchema(), "Status": statusSchema(),
 		"Symbols": object(obj{"symbols": obj{
 			"type": "array", "maxItems": 8,

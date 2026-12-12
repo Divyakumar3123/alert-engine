@@ -84,6 +84,7 @@ var operandKinds = []operandKind{
 	priceOperand,
 	indicatorOperand,
 	fieldOperand,
+	newsOperand,
 }
 
 func parseOperand(raw json.RawMessage, at path) (Operand, error) {

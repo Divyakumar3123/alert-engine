@@ -109,7 +109,7 @@ func (r *Rule) compile() error {
 	}
 	switch {
 	case live != nil && daily != nil:
-		return path("condition").errorf("mixes %s, which moves during the day, with %s, which moves once a day; make two rules", live.Key(), daily.Key())
+		return path("condition").errorf("mixes %s, which moves with live ticks, with %s, which goes with daily candles; make two rules", live.Key(), daily.Key())
 	case daily == nil:
 		r.Kind = Live
 		return nil
