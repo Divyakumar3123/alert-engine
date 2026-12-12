@@ -17,11 +17,14 @@ import (
 
 	"github.com/Divyakumar3123/alert-engine/app/alert"
 	"github.com/Divyakumar3123/alert-engine/app/daily"
+	"github.com/Divyakumar3123/alert-engine/app/describe"
 	"github.com/Divyakumar3123/alert-engine/app/engine"
 	"github.com/Divyakumar3123/alert-engine/app/eval"
 	"github.com/Divyakumar3123/alert-engine/app/live"
 	"github.com/Divyakumar3123/alert-engine/app/market/twelvedata"
+	"github.com/Divyakumar3123/alert-engine/app/page"
 	"github.com/Divyakumar3123/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/symbols"
 	"github.com/Divyakumar3123/alert-engine/platform/store"
 	"github.com/Divyakumar3123/alert-engine/platform/web"
 )
@@ -97,6 +100,9 @@ func serve(ctx context.Context, s settings, log *slog.Logger) (err error) {
 	daily.NewController(daily.NewService(dailyData), rules, log).Register(router)
 	alert.NewController(alerts, log).Register(router)
 	eval.NewController(alertEngine, log).Register(router)
+	describe.NewController(log).Register(router)
+	symbols.NewController(symbols.NewService(client), log).Register(router)
+	page.Register(router)
 
 	server := &http.Server{Handler: router, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	listener, err := net.Listen("tcp", ":"+s.port)
