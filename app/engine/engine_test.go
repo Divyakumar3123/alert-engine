@@ -13,10 +13,10 @@ import (
 
 	"go.etcd.io/bbolt"
 
-	"github.com/3123divyakumar/alert-engine/app/alert"
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/app/rule"
-	"github.com/3123divyakumar/alert-engine/platform/store"
+	"github.com/Divyakumar3123/alert-engine/app/alert"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/platform/store"
 )
 
 var start = time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)

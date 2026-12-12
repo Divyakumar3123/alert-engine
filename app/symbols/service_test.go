@@ -14,7 +14,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/platform/web"
+	"github.com/Divyakumar3123/alert-engine/platform/web"
 )
 
 type fakeProvider func(context.Context, string, url.Values) (map[string]any, error)

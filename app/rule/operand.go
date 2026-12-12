@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/3123divyakumar/alert-engine/app/indicator"
-	"github.com/3123divyakumar/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/indicator"
+	"github.com/Divyakumar3123/alert-engine/app/market"
 )
 
 // Operand is one side of a comparison. What else it can do says where it fits: a LiveOperand in live rules, a DailyOperand in

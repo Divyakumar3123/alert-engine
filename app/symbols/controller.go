@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/3123divyakumar/alert-engine/platform/web"
+	"github.com/Divyakumar3123/alert-engine/platform/web"
 )
 
 type Controller struct {

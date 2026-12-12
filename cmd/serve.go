@@ -15,15 +15,15 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/3123divyakumar/alert-engine/app/alert"
-	"github.com/3123divyakumar/alert-engine/app/daily"
-	"github.com/3123divyakumar/alert-engine/app/engine"
-	"github.com/3123divyakumar/alert-engine/app/eval"
-	"github.com/3123divyakumar/alert-engine/app/live"
-	"github.com/3123divyakumar/alert-engine/app/market/twelvedata"
-	"github.com/3123divyakumar/alert-engine/app/rule"
-	"github.com/3123divyakumar/alert-engine/platform/store"
-	"github.com/3123divyakumar/alert-engine/platform/web"
+	"github.com/Divyakumar3123/alert-engine/app/alert"
+	"github.com/Divyakumar3123/alert-engine/app/daily"
+	"github.com/Divyakumar3123/alert-engine/app/engine"
+	"github.com/Divyakumar3123/alert-engine/app/eval"
+	"github.com/Divyakumar3123/alert-engine/app/live"
+	"github.com/Divyakumar3123/alert-engine/app/market/twelvedata"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/platform/store"
+	"github.com/Divyakumar3123/alert-engine/platform/web"
 )
 
 // settings come from the environment, which is where hosts put secrets.

@@ -7,7 +7,7 @@ import (
 
 	"go.etcd.io/bbolt"
 
-	"github.com/3123divyakumar/alert-engine/platform/store"
+	"github.com/Divyakumar3123/alert-engine/platform/store"
 )
 
 // ErrNotFound means the user has no rule with that id.

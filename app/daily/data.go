@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/indicator"
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/app/market/twelvedata"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/indicator"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/market/twelvedata"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // Provider is what daily data needs from the market data API.

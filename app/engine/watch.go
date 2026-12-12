@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/alert"
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/alert"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // watch is one rule on one symbol.

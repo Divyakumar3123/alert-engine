@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/market/twelvedata"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/market/twelvedata"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 type factsKey struct{ endpoint, symbol string }

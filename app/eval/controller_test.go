@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/engine"
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/platform/web"
+	"github.com/Divyakumar3123/alert-engine/app/engine"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/platform/web"
 )
 
 // fakeEngine remembers the ticks it was given and answers with a fixed error.

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // step is one closed daily candle of one symbol: what every operand was worth on it and on the candle before.

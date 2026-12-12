@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/alert"
+	"github.com/Divyakumar3123/alert-engine/app/alert"
 )
 
 // savedAlert is an alert as a trader reads it.

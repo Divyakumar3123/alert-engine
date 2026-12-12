@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/market/twelvedata"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/market/twelvedata"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // saturday is when these tests take place: every market has closed its candle of Friday, 2026-12-11.

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/3123divyakumar/alert-engine/app/indicator"
-	"github.com/3123divyakumar/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/indicator"
+	"github.com/Divyakumar3123/alert-engine/app/market"
 )
 
 // Indicator is one line of a technical indicator, computed on closed candles.

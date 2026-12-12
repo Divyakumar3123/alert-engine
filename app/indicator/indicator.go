@@ -2,7 +2,7 @@
 // the price-based ones itself, one closed candle at a time, with the same numbers as the API.
 package indicator
 
-import "github.com/3123divyakumar/alert-engine/app/market"
+import "github.com/Divyakumar3123/alert-engine/app/market"
 
 // Spec describes one indicator of the API.
 type Spec struct {

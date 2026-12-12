@@ -8,10 +8,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/3123divyakumar/alert-engine/app/indicator"
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/app/rule"
-	"github.com/3123divyakumar/alert-engine/platform/web"
+	"github.com/Divyakumar3123/alert-engine/app/indicator"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/platform/web"
 )
 
 type Controller struct {

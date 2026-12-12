@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/engine"
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/app/market/twelvedata"
+	"github.com/Divyakumar3123/alert-engine/app/engine"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/market/twelvedata"
 )
 
 // Worker keeps the live feed running and fetches history.

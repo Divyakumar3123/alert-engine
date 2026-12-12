@@ -7,9 +7,9 @@ import (
 
 	"go.etcd.io/bbolt"
 
-	"github.com/3123divyakumar/alert-engine/app/alert"
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/alert"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // changes collects what a batch has changed. Every alert is kept, but a rule's or a symbol's state is written once, with its last

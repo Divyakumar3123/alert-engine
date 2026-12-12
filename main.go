@@ -4,7 +4,7 @@ package main
 import (
 	"os"
 
-	"github.com/3123divyakumar/alert-engine/cmd"
+	"github.com/Divyakumar3123/alert-engine/cmd"
 )
 
 func main() {

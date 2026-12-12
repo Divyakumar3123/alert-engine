@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/engine"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/engine"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // Engine takes the candles of daily rules. It skips those it has seen, so nothing fires twice.

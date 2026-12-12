@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/engine"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/engine"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // recorder notes what the worker tells the engine.

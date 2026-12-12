@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/market"
 )
 
 func TestRandomEvalBatchingAndRestarts(t *testing.T) {

@@ -1,4 +1,4 @@
-module github.com/3123divyakumar/alert-engine
+module github.com/Divyakumar3123/alert-engine
 
 go 1.27.4
 

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // fired runs a backtest and gives the dates on which it fired, as days back from Friday.

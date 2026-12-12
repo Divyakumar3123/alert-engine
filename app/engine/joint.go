@@ -1,8 +1,8 @@
 package engine
 
 import (
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // closedCandles gives the closed candles of a symbol that only the engine has, oldest first.

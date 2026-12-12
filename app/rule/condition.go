@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/3123divyakumar/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/market"
 )
 
 // Condition is a node of a rule's tree: a group of conditions or one comparison.

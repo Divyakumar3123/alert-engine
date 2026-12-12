@@ -9,7 +9,7 @@ import (
 
 	"go.etcd.io/bbolt"
 
-	"github.com/3123divyakumar/alert-engine/platform/store"
+	"github.com/Divyakumar3123/alert-engine/platform/store"
 )
 
 // Repository keeps alerts on disk, sorted by user and then by the time they were detected. Memory holds none of them.

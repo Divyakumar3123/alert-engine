@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/3123divyakumar/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/market"
 )
 
 func probe(t *testing.T, name string) []map[string]string {

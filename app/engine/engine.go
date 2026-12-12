@@ -12,9 +12,9 @@ import (
 
 	"go.etcd.io/bbolt"
 
-	"github.com/3123divyakumar/alert-engine/app/alert"
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/alert"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // Market is what the engine asks of the outside world. Both calls return at once.

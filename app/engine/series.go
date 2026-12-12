@@ -5,9 +5,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/indicator"
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/indicator"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // series builds the candles of one interval from ticks and gives each closed one to the indicators on it.

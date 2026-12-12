@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 const (

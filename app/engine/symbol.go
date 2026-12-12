@@ -4,8 +4,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/market"
-	"github.com/3123divyakumar/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/rule"
 )
 
 // symbol is all the engine knows about one symbol. The rules on it share it, so a price or an indicator is worked out once,

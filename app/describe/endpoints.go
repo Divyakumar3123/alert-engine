@@ -3,7 +3,7 @@ package describe
 import (
 	"maps"
 
-	"github.com/3123divyakumar/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/market"
 )
 
 const (

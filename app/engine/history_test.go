@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/3123divyakumar/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/market"
 )
 
 // For a rule comparing a single indicator with a constant, the only value is the indicator.

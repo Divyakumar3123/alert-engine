@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/3123divyakumar/alert-engine/app/market"
+	"github.com/Divyakumar3123/alert-engine/app/market"
 )
 
 type step func(price float64, lines map[string]float64) bool
