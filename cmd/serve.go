@@ -24,6 +24,7 @@ import (
 	"github.com/Divyakumar3123/alert-engine/app/market/twelvedata"
 	"github.com/Divyakumar3123/alert-engine/app/page"
 	"github.com/Divyakumar3123/alert-engine/app/rule"
+	"github.com/Divyakumar3123/alert-engine/app/status"
 	"github.com/Divyakumar3123/alert-engine/app/symbols"
 	"github.com/Divyakumar3123/alert-engine/platform/store"
 	"github.com/Divyakumar3123/alert-engine/platform/web"
@@ -100,6 +101,7 @@ func serve(ctx context.Context, s settings, log *slog.Logger) (err error) {
 	daily.NewController(daily.NewService(dailyData), rules, log).Register(router)
 	alert.NewController(alerts, log).Register(router)
 	eval.NewController(alertEngine, log).Register(router)
+	status.NewController(alertEngine, prices, log).Register(router)
 	describe.NewController(log).Register(router)
 	symbols.NewController(symbols.NewService(client), log).Register(router)
 	page.Register(router)
