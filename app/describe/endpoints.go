@@ -67,7 +67,7 @@ func eventEndpoints() []endpoint {
 		"triggered_at": second, "received_at": "2026-12-12T15:04:10.011Z",
 		"detected_at": "2026-12-12T15:04:10.012Z", "values": obj{"price": 1.0852},
 	}
-	state := obj{"symbol": symbol, "price": 1.0852, "price_at": second, "status": "true", "reason": "", "fired": 1}
+	state := obj{"symbol": symbol, "price": 1.0852, "price_at": second, "status": "true", "reason": "", "fired": 1, "values": obj{"price": 1.0852}}
 	status := obj{
 		"feed":  obj{"connected": true, "symbols": 12, "waiting": 0, "last_tick_at": second},
 		"speed": obj{"p50_ms": 1.2, "p99_ms": 6, "max_ms": 20}, "rules": 128,

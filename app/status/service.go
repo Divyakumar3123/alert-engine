@@ -19,12 +19,14 @@ type symbolState struct {
 	Status  string     `json:"status"`
 	Reason  string     `json:"reason"`
 	Fired   uint64     `json:"fired"`
+	// What the rule's operands are worth now: after the latest tick, or on the latest daily candle.
+	Values map[string]float64 `json:"values"`
 }
 
 func describe(rules []engine.RuleView, feed twelvedata.Status) []ruleStatus {
 	blocked := make(map[string]string, len(feed.Waiting)+len(feed.Refused))
 	for _, symbol := range feed.Waiting {
-		blocked[symbol] = "no place on the live feed"
+		blocked[symbol] = "waiting for the live feed"
 	}
 	for _, symbol := range feed.Refused {
 		blocked[symbol] = "not on the live feed"
@@ -41,7 +43,7 @@ func describe(rules []engine.RuleView, feed twelvedata.Status) []ruleStatus {
 }
 
 func describeSymbol(s engine.SymbolView, live bool, blocked string) symbolState {
-	state := symbolState{Symbol: s.Symbol, Fired: s.Fired, Status: "waiting"}
+	state := symbolState{Symbol: s.Symbol, Fired: s.Fired, Values: s.Values, Status: "waiting"}
 	if live && !s.PriceAt.IsZero() {
 		state.Price, state.PriceAt = &s.Price, &s.PriceAt
 	}

@@ -1,6 +1,7 @@
 import { byId, day, dateOnly, el, shortDate, time } from "./dom.js";
 import { mergeAlerts, shortValues } from "./alerts.js";
 import { notifications } from "./notify.js";
+import { title } from "./rules.js";
 
 export function fired(api, findRule, reveal) {
   const alerts = byId("alerts"), notify = notifications();
@@ -48,12 +49,14 @@ export function fired(api, findRule, reveal) {
   }
 
   function add(a) {
-    const daily = dateOnly(a.triggered_at) || findRule(a.rule_id)?.kind === "daily";
+    const rule = findRule(a.rule_id);
+    const daily = !a.headline && (dateOnly(a.triggered_at) || rule?.kind === "daily");
     const box = group(daily ? day(a.triggered_at) : new Date(a.triggered_at));
     const row = el("button", "alert");
     row.type = "button";
     row.append(el("b", "", a.symbol), time(a.triggered_at, daily),
-      el("span", "rule-name", a.rule_name), el("span", "values", shortValues(a.values)));
+      el("span", "rule-name", rule ? title(rule) : a.rule_name),
+      el("span", a.headline ? "headline" : "values", a.headline ?? shortValues(a.values)));
     row.title = "Show rule · " + Object.entries(a.values ?? {}).map(([k,v]) => k + ": " + v).join(", ");
     row.onclick = () => reveal(a.rule_id);
     box.firstChild.after(row);

@@ -1,28 +1,32 @@
 import { byId, el, button, message, number, time } from "./dom.js";
-import { sentence, describe, levelOf } from "./rules.js";
+import { sentence, describe, levelOf, ownName, title } from "./rules.js";
 import { historyView, liveHint } from "./history.js";
+import { shortValues } from "./alerts.js";
 
 function stateLine(rule, symbol, state, last) {
   const row = el("div", "state");
-  const price = el("span", "price", number(state?.price));
-  if (state?.price_at) price.title = new Date(state.price_at).toUTCString();
-  row.append(el("b", "", symbol), price);
+  const price = state?.price ?? state?.values?.price;
+  const status = state?.status ?? "waiting";
+  row.append(el("b", "", symbol));
+  if (price != null) {
+    const shown = el("span", "price", number(price));
+    shown.title = state.price_at ? new Date(state.price_at).toUTCString() : "Close of the latest daily candle";
+    row.append(shown);
+  }
   const level = levelOf(rule.condition);
-  if (level != null && state?.price > 0) {
-    const pct = Math.abs(level - state.price) / state.price * 100;
+  if (level != null && price > 0 && status !== "true") {
+    const pct = Math.abs(level - price) / price * 100;
     const distance = pct && pct < 0.01 ? "<0.01" : number(+pct.toFixed(2));
     row.append(el("span", "distance", distance + "% away"));
   }
-  const status = state?.status ?? "waiting";
   const label = status === "true" ? "True now" : status === "watching" ? "Watching" : "Waiting";
   const badge = el("span", status, label);
   if (status === "true") badge.title = "Fires again after the condition becomes false.";
   row.append(badge);
-  const detail = el("div", "detail");
-  if (state?.reason) detail.append(state.reason + " · ");
-  detail.append("Fired " + (state?.fired ?? 0) + (state?.fired === 1 ? " time" : " times"));
-  if (last) detail.append(" · Last ", time(last.triggered_at, rule.kind === "daily", true));
-  row.append(detail);
+  const fired = state?.fired ? "Fired " + state.fired + (state.fired === 1 ? " time" : " times") : "";
+  const detail = el("div", "detail", [state?.reason, shortValues(state?.values, "price"), fired].filter(Boolean).join(" · "));
+  if (fired && last) detail.append(", last ", time(last.triggered_at, rule.kind === "daily" && !last.headline, true));
+  if (detail.textContent) row.append(detail);
   return row;
 }
 
@@ -85,7 +89,7 @@ export function watchList(api, copy, refresh, latest) {
     const box = el("article");
     box.tabIndex = -1;
     const text = describe(sentence(rule.condition));
-    const name = el("h3", "", rule.name || text);
+    const name = el("h3", "", title(rule));
     const states = el("div", "states");
     const actions = el("div", "actions"), history = el("div", "history");
     history.hidden = true;
@@ -98,7 +102,7 @@ export function watchList(api, copy, refresh, latest) {
     actions.append(button("Copy", () => copy(rule)), historyButton(api, rule, history),
       button("Delete", e => remove(rule, e.currentTarget)));
     box.append(name);
-    if (rule.name && text !== rule.name) box.append(el("p", "description", text));
+    if (ownName(rule)) box.append(el("p", "description", text));
     box.append(states, extra, actions, history);
     return entry;
   }

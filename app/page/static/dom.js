@@ -29,7 +29,12 @@ export function message(text, action, label = "Undo") {
 }
 
 const numbers = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 9 });
-export const number = n => n == null ? "—" : numbers.format(n);
+export const number = n => numbers.format(n);
+const decimals = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const digits = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 });
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 });
+// Enough to compare by eye: 47,693.31, 1.07834, 4.92T.
+export const rounded = n => (Math.abs(n) >= 1e7 ? compact : Math.abs(n) >= 100 ? decimals : digits).format(n);
 export const dateOnly = stamp => /^\d{4}-\d{2}-\d{2}$/.test(stamp);
 export const day = stamp => new Date(stamp.slice(0, 10) + "T12:00:00");
 export const shortDate = date => date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });

@@ -19,6 +19,7 @@ type watch struct {
 	check  rule.Check
 	reads  []read
 	state  watchState
+	latest rule.Frame // of a daily rule: the values on the latest candle it was given, for whoever looks; not saved
 }
 
 // read is where a watch finds the value of one operand.
@@ -151,17 +152,22 @@ func (e *Engine) advance(w *watch, before, now rule.Frame, at, received time.Tim
 	if !fired {
 		return false
 	}
-	values := make(map[string]float64, len(w.reads))
-	for _, r := range w.reads {
-		if v := now[r.place]; v.OK {
-			values[r.key] = v.V
-		}
-	}
 	e.changes.alerts = append(e.changes.alerts, alert.Alert{
 		// Made of the rule, the symbol and the number of the firing: the same firing can never have two ids.
 		ID:   fmt.Sprintf("a_%s_%d_%d", strings.TrimPrefix(w.rule.ID, "r_"), w.number, w.state.Fired),
 		User: w.rule.User, RuleID: w.rule.ID, RuleName: w.rule.Name, Symbol: w.symbol,
-		Triggered: at, Detected: e.now().Truncate(time.Microsecond), Received: received.Truncate(time.Microsecond), Values: values,
+		Triggered: at, Detected: e.now().Truncate(time.Microsecond), Received: received.Truncate(time.Microsecond), Values: w.values(now),
 	})
 	return true
+}
+
+// values names what a frame holds for the rule, leaving out what does not exist.
+func (w *watch) values(now rule.Frame) map[string]float64 {
+	values := make(map[string]float64, len(w.reads))
+	for _, r := range w.reads {
+		if r.place < len(now) && now[r.place].OK {
+			values[r.key] = now[r.place].V
+		}
+	}
+	return values
 }

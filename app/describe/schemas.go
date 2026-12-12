@@ -58,7 +58,7 @@ func schemas(cat catalog) obj {
 			"symbol": obj{"type": "string", "pattern": "^" + market.EvalPrefix + ".+", "maxLength": 64},
 			"price":  number, "timestamp": timestamp,
 		}),
-		"Values": obj{"type": "object", "additionalProperties": number, "description": "Operand values at the instant of firing."},
+		"Values": obj{"type": "object", "additionalProperties": number, "description": "What each operand of the rule was worth, by its name. One that does not exist for the symbol is left out."},
 		"Alert": object(obj{
 			"alert_id": text, "rule_id": text, "rule_name": text, "symbol": text,
 			"triggered_at": timestamp, "detected_at": timestamp, "received_at": timestamp, "values": ref("Values"),
@@ -126,7 +126,7 @@ func overviewSchema() obj {
 	state := object(obj{
 		"symbol": text, "price": obj{"type": []string{"number", "null"}}, "price_at": maybeTime,
 		"status": obj{"type": "string", "enum": []string{"waiting", "watching", "true"}},
-		"reason": text, "fired": count,
+		"reason": text, "fired": count, "values": ref("Values"),
 	})
 	return object(obj{"rules": array(object(obj{"rule_id": text, "states": array(state)}))})
 }

@@ -17,10 +17,11 @@ type RuleView struct {
 	number uint64
 }
 
-// SymbolView carries the last decision and the latest live price, if any.
+// SymbolView carries the last decision, the latest live price, if any, and what the rule's operands are worth now.
 // A zero PriceAt means there is no price, even if other rules trade this symbol.
 type SymbolView struct {
 	Symbol  string
+	Values  map[string]float64
 	Price   float64
 	PriceAt time.Time
 	Seen    bool
@@ -41,11 +42,14 @@ func (e *Engine) Look(ctx context.Context, user string) ([]RuleView, error) {
 			view := RuleView{ID: r.ID, Live: r.Kind == rule.Live, number: r.Number, States: make([]SymbolView, len(watches))}
 			for i, w := range watches {
 				state := SymbolView{Symbol: w.symbol, Seen: w.state.Seen, Holds: w.state.Holds, Fired: w.state.Fired}
+				now := w.latest
 				if view.Live {
 					s := e.symbols[w.symbol]
 					state.Price, state.PriceAt = s.price, s.last
 					state.Loading = s.waiting > 0 && !s.ready(w)
+					now = s.now
 				}
+				state.Values = w.values(now)
 				view.States[i] = state
 			}
 			rules = append(rules, view)

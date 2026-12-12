@@ -64,7 +64,7 @@ func TestOverview(t *testing.T) {
 	at := time.Date(2026, 12, 12, 11, 0, 0, 0, time.UTC)
 	e := &fakeEngine{views: []engine.RuleView{
 		{ID: "r1", Live: true, States: []engine.SymbolView{
-			{Symbol: "A", Seen: true, Holds: true, Fired: 3, Price: 338.65, PriceAt: at},
+			{Symbol: "A", Seen: true, Holds: true, Fired: 3, Price: 338.65, PriceAt: at, Values: map[string]float64{"price": 338.65}},
 			{Symbol: "B", Seen: true, Fired: 1, Price: 0, PriceAt: at},
 			{Symbol: "C"},
 			{Symbol: "D", Seen: true, Holds: true, Fired: 1, Loading: true, Price: 42, PriceAt: at},
@@ -78,17 +78,17 @@ func TestOverview(t *testing.T) {
 	feed := twelvedata.Status{Connected: true, Waiting: []string{"E"}, Refused: []string{"F"}}
 	checkGet(t, e, feed, "/users/desk%2Fone/overview", 200, `{"rules":[
 		{"rule_id":"r1","states":[
-			{"symbol":"A","price":338.65,"price_at":"2026-12-12T11:00:00Z","status":"true","reason":"","fired":3},
-			{"symbol":"B","price":0,"price_at":"2026-12-12T11:00:00Z","status":"watching","reason":"","fired":1},
-			{"symbol":"C","price":null,"price_at":null,"status":"waiting","reason":"no price yet","fired":0},
-			{"symbol":"D","price":42,"price_at":"2026-12-12T11:00:00Z","status":"waiting","reason":"loading history","fired":1},
-			{"symbol":"E","price":null,"price_at":null,"status":"waiting","reason":"no place on the live feed","fired":0},
-			{"symbol":"F","price":null,"price_at":null,"status":"waiting","reason":"not on the live feed","fired":0}
+			{"symbol":"A","price":338.65,"price_at":"2026-12-12T11:00:00Z","status":"true","reason":"","fired":3,"values":{"price":338.65}},
+			{"symbol":"B","price":0,"price_at":"2026-12-12T11:00:00Z","status":"watching","reason":"","fired":1,"values":null},
+			{"symbol":"C","price":null,"price_at":null,"status":"waiting","reason":"no price yet","fired":0,"values":null},
+			{"symbol":"D","price":42,"price_at":"2026-12-12T11:00:00Z","status":"waiting","reason":"loading history","fired":1,"values":null},
+			{"symbol":"E","price":null,"price_at":null,"status":"waiting","reason":"waiting for the live feed","fired":0,"values":null},
+			{"symbol":"F","price":null,"price_at":null,"status":"waiting","reason":"not on the live feed","fired":0,"values":null}
 		]},
 		{"rule_id":"r2","states":[
-			{"symbol":"E","price":null,"price_at":null,"status":"waiting","reason":"waiting for the next daily candle","fired":0},
-			{"symbol":"F","price":null,"price_at":null,"status":"watching","reason":"","fired":0},
-			{"symbol":"A","price":null,"price_at":null,"status":"true","reason":"","fired":1}
+			{"symbol":"E","price":null,"price_at":null,"status":"waiting","reason":"waiting for the next daily candle","fired":0,"values":null},
+			{"symbol":"F","price":null,"price_at":null,"status":"watching","reason":"","fired":0,"values":null},
+			{"symbol":"A","price":null,"price_at":null,"status":"true","reason":"","fired":1,"values":null}
 		]}
 	]}`)
 	if e.user != "desk/one" {

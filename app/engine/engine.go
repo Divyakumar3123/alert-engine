@@ -259,6 +259,7 @@ func (e *Engine) Advance(ctx context.Context, ruleID string, moments map[string]
 				given = given[len(given)-1:]
 			}
 			for _, m := range given {
+				w.latest = m.Now
 				if m.At.After(w.state.Last) {
 					w.state.Last = m.At
 					e.changes.watches[w] = true

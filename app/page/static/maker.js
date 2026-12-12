@@ -1,5 +1,5 @@
 import { byId, button, el, message } from "./dom.js";
-import { example, starters, sentence, condition, timing } from "./rules.js";
+import { example, starters, sentence, condition, describe, ownName, timing } from "./rules.js";
 import { clearErrors, markError, renderEditor } from "./editor.js";
 import { previewer } from "./history.js";
 import { symbolPicker } from "./symbols.js";
@@ -96,7 +96,7 @@ export function maker(api, getPrice, refreshRules) {
     save.disabled = true;
     save.textContent = "Saving…";
     try {
-      await api.mine("/rules", { body: rule });
+      await api.mine("/rules", { body: { name: describe(root), ...rule } });
       refreshRules();
       message("Rule saved for " + rule.symbols.join(", ") + ".");
       if (submitted === version) {
@@ -125,7 +125,7 @@ export function maker(api, getPrice, refreshRules) {
     copy(rule) {
       suggest = false;
       symbols.set(rule.symbols);
-      name.value = rule.name ?? "";
+      name.value = ownName(rule);
       edit(sentence(rule.condition));
       message("Copied into the editor. Saving creates a new rule.");
     },

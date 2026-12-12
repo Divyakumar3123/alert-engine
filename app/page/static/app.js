@@ -40,7 +40,8 @@ poll(5000, async signal => {
   const { connected, symbols, waiting } = data.feed;
   feed.textContent = connected ? "Live, " + symbols + (symbols === 1 ? " symbol" : " symbols") : "Reconnecting";
   feed.classList.toggle("live", connected);
-  feed.title = waiting ? waiting + " symbols waiting for a live feed slot" : "";
+  feed.title = (waiting ? waiting + " symbols waiting for a live feed slot. " : "") +
+    "Half of all prices are checked and saved within " + data.speed.p50_ms + " ms, 99% within " + data.speed.p99_ms + " ms.";
 }, offline);
 
 function displayUser() {

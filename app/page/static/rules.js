@@ -38,12 +38,28 @@ function operandText(part) {
   if (part.news) return "news";
   if (part.field) return fields[part.field] ?? part.field;
   if (!part.indicator) return String(part.value);
-  const { name, interval, output, time_period, ...settings } = part.indicator;
-  const line = output && output !== name ? " " + output.replaceAll("_", " ") : "";
-  const extras = Object.entries(settings).map(([k, v]) => k.replaceAll("_", " ") + " " + v);
-  const params = [time_period, interval, ...extras].filter(v => v != null);
-  return name.toUpperCase() + line + " (" + params.join(", ") + ")";
+  return indicatorText(part.indicator);
 }
+
+function indicatorText({ name, interval, output, time_period, ...settings }) {
+  const line = output && output !== name ? output.replace(name + "_", "").replaceAll("_", " ") : "";
+  const extras = Object.entries(settings).map(([k, v]) => k.replaceAll("_", " ") + " " + v);
+  return [name.toUpperCase(), line, time_period, "(" + [interval, ...extras].join(", ") + ")"].filter(Boolean).join(" ");
+}
+
+// The API names an operand by its settings, such as "rsi(5min,time_period=14)".
+export function valueName(key) {
+  if (fields[key]) return fields[key];
+  const [, name, settings, output] = key.match(/^(\w+)\(([^)]*)\)(?:\.(\w+))?$/) ?? [];
+  if (!name) return key === "price" ? "Price" : key.split(".").at(-1).replaceAll("_", " ");
+  return indicatorText({ name, output, interval: settings.split(",")[0], time_period: settings.match(/time_period=(\d+)/)?.[1] });
+}
+
+// A rule that was saved without a name goes by its sentence.
+export function ownName(rule) {
+  return [rule.text, describe(sentence(rule.condition))].includes(rule.name) ? "" : rule.name;
+}
+export const title = rule => ownName(rule) || describe(sentence(rule.condition));
 
 export function describe(node) {
   if (node.parts) {
