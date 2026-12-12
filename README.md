@@ -51,7 +51,7 @@ All nine are built.
 
 ### Checks from outside
 
-`checks/reference.py` makes random rules and ticks, works out by itself when each rule must fire, and compares. It shares no code with the engine. `checks/flood.py` sends load on a fixed clock and counts every alert. Both need only Python and a running engine:
+`checks/reference.py` makes random rules and ticks, works out by itself when each rule must fire, and compares. It shares no code with the engine. `checks/flood.py` sends load on a fixed clock and counts every alert. Both need only Python 3.10 or newer and a running engine:
 
 ```bash
 python checks/reference.py --seed 2 --out half.json      # then kill and restart the engine
