@@ -34,7 +34,7 @@ func TestHistoryForEngineIsOldestFirst(t *testing.T) {
 			q.Get("timezone") != "UTC" || q.Get("outputsize") != "1000" {
 			t.Errorf("unexpected history request %s", r.URL)
 		}
-		io.WriteString(out, `{"values":[
+		_, _ = io.WriteString(out, `{"values":[
 			{"datetime":"2026-12-12 15:05:00","open":"11","high":"14","low":"9","close":"13"},
 			{"datetime":"2026-12-12 15:00:00","open":"10","high":"12","low":"8","close":"11"}
 		]}`)
@@ -53,7 +53,7 @@ func TestHistoryForEngineIsOldestFirst(t *testing.T) {
 func TestUnknownSymbolEndsHistoryWithNoCandles(t *testing.T) {
 	w := historyWorker(t, func(out http.ResponseWriter, r *http.Request) {
 		out.WriteHeader(http.StatusNotFound)
-		io.WriteString(out, `{"status":"error","code":404,"message":"missing BAD"}`)
+		_, _ = io.WriteString(out, `{"status":"error","code":404,"message":"missing BAD"}`)
 	})
 	got, err := w.history(engine.HistoryRequest{Symbol: "BAD", Interval: "1min", Candles: 10})
 	if err != nil || len(got) != 0 || w.client.Credits().Total != 1 {
@@ -66,7 +66,7 @@ func TestLoadHistoryRetriesAfterFailure(t *testing.T) {
 	w := historyWorker(t, func(out http.ResponseWriter, r *http.Request) {
 		calls <- r.URL.Query().Get("symbol")
 		// A bad candle in a successful response forces the worker itself to retry.
-		io.WriteString(out, `{"values":[{"datetime":"bad time","close":"10"}]}`)
+		_, _ = io.WriteString(out, `{"values":[{"datetime":"bad time","close":"10"}]}`)
 	})
 	w.LoadHistory(engine.HistoryRequest{Symbol: "ABC", Interval: "1min", Candles: 10})
 	for attempt := 1; attempt <= 2; attempt++ {
@@ -87,7 +87,7 @@ func TestConcurrentHistorySharesOneCall(t *testing.T) {
 		if q.Get("symbol") != "A,B" || q.Get("outputsize") != "300" {
 			t.Errorf("want one batch for A and B, got %s", r.URL)
 		}
-		io.WriteString(out, `{
+		_, _ = io.WriteString(out, `{
 			"A":{"values":[{"datetime":"2026-12-12 15:00:00","close":"10"}]},
 			"B":{"values":[{"datetime":"2026-12-12 15:00:00","close":"20"}]}
 		}`)

@@ -23,7 +23,7 @@ func alertRouter(t *testing.T, alerts ...Alert) http.Handler {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 	repo, err := NewRepository(db)
 	if err != nil {
 		t.Fatal(err)
