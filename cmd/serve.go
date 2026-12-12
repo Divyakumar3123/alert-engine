@@ -22,6 +22,7 @@ import (
 	"github.com/Divyakumar3123/alert-engine/app/eval"
 	"github.com/Divyakumar3123/alert-engine/app/live"
 	"github.com/Divyakumar3123/alert-engine/app/market/twelvedata"
+	"github.com/Divyakumar3123/alert-engine/app/news"
 	"github.com/Divyakumar3123/alert-engine/app/page"
 	"github.com/Divyakumar3123/alert-engine/app/rule"
 	"github.com/Divyakumar3123/alert-engine/app/status"
@@ -93,11 +94,17 @@ func serve(ctx context.Context, s settings, log *slog.Logger) (err error) {
 	if err != nil {
 		return err
 	}
-	dailyData := daily.NewData(client.Patient())
+	patient := client.Patient()
+	dailyData := daily.NewData(patient)
 	dailyRules := daily.NewWorker(dailyData, alertEngine, saved, log)
+	newsRules := news.NewWorker(patient, dailyData, alertEngine, saved, log)
+	created := func(r *rule.Rule) {
+		dailyRules.Add(r)
+		newsRules.Add(r)
+	}
 
 	router := web.NewRouter(log)
-	rule.NewController(rule.NewService(rules, alertEngine, dailyRules.Add), log).Register(router)
+	rule.NewController(rule.NewService(rules, alertEngine, created), log).Register(router)
 	daily.NewController(daily.NewService(dailyData), rules, log).Register(router)
 	alert.NewController(alerts, log).Register(router)
 	eval.NewController(alertEngine, log).Register(router)
@@ -106,25 +113,36 @@ func serve(ctx context.Context, s settings, log *slog.Logger) (err error) {
 	symbols.NewController(symbols.NewService(client), log).Register(router)
 	page.Register(router)
 
-	server := &http.Server{Handler: router, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
-	listener, err := net.Listen("tcp", ":"+s.port)
-	if err != nil {
-		return fmt.Errorf("listen: %w", err)
-	}
-	log.Info("listening", "port", s.port, "data", s.dataFile)
-
-	failed := make(chan error, 2)
-	go func() { failed <- alertEngine.Run(ctx, prices) }()
-	go func() { failed <- server.Serve(listener) }()
+	ctx, stop := context.WithCancel(ctx)
+	ended := make(chan error, 2)
+	go func() { ended <- alertEngine.Run(ctx, prices) }()
+	go func() { ended <- listen(ctx, s.port, router, log) }()
 	if s.key != "" {
 		go prices.Run(ctx)
 		go dailyRules.Run(ctx)
+		go newsRules.Run(ctx)
 	}
+	err = <-ended
+	stop()
+	return errors.Join(err, <-ended)
+}
+
+// listen answers requests until ctx ends. Those that are running then get a moment to finish.
+func listen(ctx context.Context, port string, handler http.Handler, log *slog.Logger) error {
+	server := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	listener, err := net.Listen("tcp", ":"+port)
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+	log.Info("listening", "port", port)
+	failed := make(chan error, 1)
+	go func() { failed <- server.Serve(listener) }()
 	select {
-	case err = <-failed:
+	case err := <-failed:
+		return err
 	case <-ctx.Done():
 	}
 	closing, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	return errors.Join(err, server.Shutdown(closing))
+	return server.Shutdown(closing)
 }
