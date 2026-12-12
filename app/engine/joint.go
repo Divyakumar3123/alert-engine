@@ -18,7 +18,7 @@ type joint struct {
 }
 
 // Study gives the operand an indicator on the symbol's candles. A new one starts from candles the engine has kept, or waits for
-// history from outside.
+// history from outside: the one on its way, when that is long enough.
 func (j *joint) Study(i rule.Indicator) func(market.Tick) rule.Value {
 	s := j.symbol
 	series := s.seriesFor(i.Interval)
@@ -31,7 +31,7 @@ func (j *joint) Study(i rule.Indicator) func(market.Tick) rule.Value {
 			history = append(history, *series.open)
 		}
 		series.warm(history, s.last)
-	case isNew:
+	case isNew && !series.expects():
 		j.requests = append(j.requests, series.request(s.name, s.last))
 	}
 	return func(market.Tick) rule.Value { return study.value(i.Output) }

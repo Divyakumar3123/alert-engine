@@ -144,12 +144,13 @@ func (e *Engine) tick(t market.Tick, received time.Time) {
 			continue
 		}
 		before := s.before
-		if w.held != nil {
-			before, w.held = w.held, nil
-		}
-		if !w.state.Seen {
+		switch {
+		case w.state.Seen && w.held != nil:
+			before = w.held
+		case !w.state.Seen && w.held == nil:
 			before = nil // a new rule has no tick before its first one, so nothing can cross on it
 		}
+		w.held = nil
 		e.advance(w, before, s.now, t.Moment(), received)
 	}
 }

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -85,6 +86,19 @@ func TestEmptyHistoryKeepsARunningIndicator(t *testing.T) {
 	checkOneIndicator(t, b, r.ID, "AAPL", 61, 90)
 }
 
+func TestOurOwnCandlesServeWhereTheProviderHasNone(t *testing.T) {
+	b := newBench(t)
+	b.add("AAPL", compare(indicatorOperand("sma", "1min"), "gt", `{"value":0}`))
+	b.History(takeHistory(t, b, "1min"), nil)
+	for i, p := range []float64{90, 100, 110, 120} {
+		b.live("AAPL", start.Add(time.Duration(i)*time.Minute), p)
+	}
+	later := b.add("AAPL", compare(indicatorOperand("ema", "1min"), "gt", `{"value":0}`))
+	b.History(takeHistory(t, b, "1min"), nil)
+	b.live("AAPL", start.Add(181*time.Second), 120)
+	checkOneIndicator(t, b, later.ID, "AAPL", 181, 100) // (90 + 100 + 110) / 3
+}
+
 func TestEvalSymbolsNeverAskForHistory(t *testing.T) {
 	b := newBench(t)
 	for i := range 4 {
@@ -115,4 +129,77 @@ func TestProviderNeedsAMomentToCompleteACandle(t *testing.T) {
 			t.Errorf("%s candle asked for %s after its start: final = %t, want %t", test.interval, test.asked, got, test.want)
 		}
 	}
+}
+
+// The provider shows the last minute of an hour half a minute late. Until then the close is our own, so a rule made a minute later
+// reads it again, and one made at once does not.
+func TestOurOwnCloseIsReadAgainAMinuteLater(t *testing.T) {
+	for _, interval := range []market.Interval{"5min", "1h"} {
+		t.Run(string(interval), func(t *testing.T) {
+			b := newBench(t)
+			add := func() string {
+				return b.add("AAPL", compare(indicatorOperand("sma", string(interval)), "gt", `{"value":0}`)).ID
+			}
+			until := func(end time.Time, prices ...float64) []market.Candle { // closed candles, the last of which ends at end
+				candles := make([]market.Candle, len(prices))
+				for i, p := range prices {
+					candles[i] = market.NewCandle(end.Add(time.Duration(i-len(prices))*interval.Length()), p)
+				}
+				return candles
+			}
+			add()
+			b.History(takeHistory(t, b, interval), until(start.Add(-interval.Length()), 90, 90, 90))
+			b.live("AAPL", start.Add(-time.Minute), 90)
+			b.live("AAPL", start, 90) // closes the candle that ends at start, at 90
+			add()
+			b.History(takeHistory(t, b, interval), until(start, 90, 90, 90, 80)) // still without its last minute
+			add()
+			b.wait()
+			if requests := b.outside.take(); len(requests) != 0 {
+				t.Errorf("asked twice in the same minute: %+v", requests)
+			}
+			b.live("AAPL", start.Add(time.Minute), 90)
+			later := add()
+			b.History(takeHistory(t, b, interval), until(start, 90, 90, 90, 150))
+			b.live("AAPL", start.Add(61*time.Second), 90)
+			checkOneIndicator(t, b, later, "AAPL", 61, 110)
+		})
+	}
+}
+
+func TestNewIndicatorsShareTheHistoryOnItsWay(t *testing.T) {
+	b := newBench(t)
+	average := func(period int) string {
+		return compare(fmt.Sprintf(`{"indicator":{"name":"sma","interval":"1min","time_period":%d}}`, period), "gt", `{"value":0}`)
+	}
+	first := b.add("AAPL", average(1))
+	request := takeHistory(t, b, "1min")
+	for period := 2; period < leastHistory; period++ {
+		b.add("AAPL", average(period))
+	}
+	b.wait()
+	if requests := b.outside.take(); len(requests) != 0 {
+		t.Fatalf("%d more requests while a long enough one was on its way", len(requests))
+	}
+	b.add("AAPL", average(leastHistory))
+	longer := takeHistory(t, b, "1min")
+	if longer.Candles <= leastHistory {
+		t.Errorf("asked for %d candles, which is too short for an average of %d closed ones", longer.Candles, leastHistory)
+	}
+	b.History(request, minuteHistory(90, 90)) // no longer wanted: the new one brings more
+	b.History(longer, minuteHistory(95, 95))
+	b.live("AAPL", start, 95)
+	checkOneIndicator(t, b, first.ID, "AAPL", 0, 95)
+}
+
+func TestNewRuleSeesACrossingRightAfterItsWait(t *testing.T) {
+	b, old := runningAverage(t, "crosses_above")
+	b.add("AAPL", compare(indicatorOperand("sma", "1min"), "gt", `{"value":500}`))
+	request := takeHistory(t, b, "1min")
+	joined := b.add("AAPL", compare(indicatorOperand("sma", "1min"), "crosses_above", `{"value":100}`))
+	b.live("AAPL", start.Add(119*time.Second), 180) // the average is still 90, and both rules are there
+	b.History(request, minuteHistory(90, 90, 90))
+	b.live("AAPL", start.Add(2*time.Minute), 90) // (90 + 90 + 180) / 3
+	checkOneIndicator(t, b, old, "AAPL", 120, 120)
+	checkOneIndicator(t, b, joined.ID, "AAPL", 120, 120)
 }

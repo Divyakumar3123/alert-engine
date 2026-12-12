@@ -133,13 +133,13 @@ func (s *symbol) use(o rule.LiveOperand, kept closedCandles) []HistoryRequest {
 	return append(joining.requests, s.refresh(source)...)
 }
 
-// refresh asks for history again where ticks have closed candles since the last time, so that a new rule begins with the
-// provider's exact values.
+// refresh asks for history again where closes are still our own, so that a new rule begins with the provider's exact values. Live
+// times name only the minute, so a series is read at most once a minute, however many rules are made.
 func (s *symbol) refresh(source *source) []HistoryRequest {
 	var requests []HistoryRequest
 	for _, used := range source.uses {
-		if used.series.moved && !used.series.keep {
-			requests = append(requests, used.series.request(s.name, s.last))
+		if series := used.series; series.own && !series.keep && s.last.After(series.asked) {
+			requests = append(requests, series.request(s.name, s.last))
 		}
 	}
 	return requests
