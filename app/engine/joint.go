@@ -32,8 +32,7 @@ func (j *joint) Study(i rule.Indicator) func(market.Tick) rule.Value {
 		}
 		series.warm(history, s.last)
 	case isNew:
-		s.waiting++
-		j.requests = append(j.requests, series.request(s.name))
+		j.requests = append(j.requests, series.request(s.name, s.last))
 	}
 	return func(market.Tick) rule.Value { return study.value(i.Output) }
 }

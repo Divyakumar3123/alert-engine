@@ -133,8 +133,9 @@ func (e *Engine) tick(t market.Tick, received time.Time) {
 		return
 	}
 	e.changes.candles = append(e.changes.candles, s.step(t)...)
+	waits := s.waits()
 	for _, w := range s.watches {
-		if s.waiting > 0 && !s.ready(w) {
+		if waits && !s.ready(w) {
 			// Compare the last check with the first one after the wait. A price that crosses and
 			// comes back during the wait is missed because we do not replay ticks.
 			if w.held == nil {

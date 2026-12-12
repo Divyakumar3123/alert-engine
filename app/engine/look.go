@@ -46,7 +46,7 @@ func (e *Engine) Look(ctx context.Context, user string) ([]RuleView, error) {
 				if view.Live {
 					s := e.symbols[w.symbol]
 					state.Price, state.PriceAt = s.price, s.last
-					state.Loading = s.waiting > 0 && !s.ready(w)
+					state.Loading = !s.ready(w)
 					now = s.now
 				}
 				state.Values = w.values(now)

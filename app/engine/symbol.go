@@ -19,7 +19,6 @@ type symbol struct {
 	now     rule.Frame // every value at the latest tick
 	sources []*source  // what gives each place in the frames its value; nil where a place is free
 	series  []*series  // the candles being built, one for each interval
-	waiting int        // how many indicators wait for history
 	watches []*watch
 	saved   map[string]float64 // values from before a restart, until a source takes them over
 }
@@ -80,13 +79,25 @@ func (s *symbol) step(t market.Tick) []keptCandle {
 // correct fixes an earlier close without changing the current price or checking rules. The next tick compares against
 // the corrected indicators so the correction itself cannot cause a crossing.
 func (s *symbol) correct(t market.Tick) {
-	for _, series := range s.series {
-		series.correct(t)
-	}
+	s.restate(func() {
+		for _, series := range s.series {
+			series.correct(t)
+		}
+	})
+}
+
+// restate runs a change that computes indicators again. Those that were running get their new values into the latest frame. So the
+// next tick has them on both sides, and the change by itself makes nothing cross.
+func (s *symbol) restate(change func()) {
+	var running []int
 	for place, source := range s.sources {
 		if source != nil && len(source.uses) > 0 && !source.waits() {
-			s.now[place] = source.read(t)
+			running = append(running, place)
 		}
+	}
+	change()
+	for _, place := range running {
+		s.now[place] = s.sources[place].read(market.Tick{})
 	}
 }
 
@@ -100,7 +111,7 @@ func (s *symbol) place(o rule.Operand) int {
 func (s *symbol) use(o rule.LiveOperand, kept closedCandles) []HistoryRequest {
 	if place := s.place(o); place >= 0 {
 		s.sources[place].users++
-		return nil
+		return s.refresh(s.sources[place])
 	}
 	source := &source{key: o.Key(), users: 1}
 	place := slices.Index(s.sources, nil)
@@ -119,7 +130,19 @@ func (s *symbol) use(o rule.LiveOperand, kept closedCandles) []HistoryRequest {
 
 	joining := joint{symbol: s, source: source, kept: kept}
 	source.read = o.Follow(&joining)
-	return joining.requests
+	return append(joining.requests, s.refresh(source)...)
+}
+
+// refresh asks for history again where ticks have closed candles since the last time, so that a new rule begins with the
+// provider's exact values.
+func (s *symbol) refresh(source *source) []HistoryRequest {
+	var requests []HistoryRequest
+	for _, used := range source.uses {
+		if used.series.moved && !used.series.keep {
+			requests = append(requests, used.series.request(s.name, s.last))
+		}
+	}
+	return requests
 }
 
 // release gives an operand back. When no rule reads it any more, its place is free and its indicator is dropped.
@@ -135,9 +158,7 @@ func (s *symbol) release(o rule.Operand) {
 	s.sources[place] = nil
 	s.before[place], s.now[place] = rule.Value{}, rule.Value{}
 	for _, used := range source.uses {
-		if dropped := used.series.drop(used.study); dropped && used.study.calc == nil {
-			s.waiting--
-		}
+		used.series.drop(used.study)
 		if len(used.series.studies) == 0 && !used.series.keep {
 			s.series = slices.DeleteFunc(s.series, func(other *series) bool { return other == used.series })
 		}
@@ -155,21 +176,27 @@ func (s *symbol) seriesFor(interval market.Interval) *series {
 	return added
 }
 
-// ready tells whether everything a watch reads has its history.
+// waits tells whether history is on its way for any indicator of the symbol.
+func (s *symbol) waits() bool { return slices.ContainsFunc(s.series, (*series).waits) }
+
+// ready tells whether a watch can be checked: every indicator it reads has had its history. A new rule also waits for history that
+// is on its way, which it may have asked for itself.
 func (s *symbol) ready(w *watch) bool {
 	for _, r := range w.reads {
-		if s.sources[r.place].waits() {
-			return false
+		for _, used := range s.sources[r.place].uses {
+			if used.study.calc == nil || !w.state.Seen && used.series.waits() {
+				return false
+			}
 		}
 	}
 	return true
 }
 
-// warm starts the waiting indicators of one interval from history.
+// warm starts the indicators of one interval from history.
 func (s *symbol) warm(request HistoryRequest, candles []market.Candle) {
 	for _, series := range s.series {
 		if series == request.series && series.number == request.Number {
-			s.waiting -= series.warm(candles, s.last)
+			s.restate(func() { series.warm(candles, s.last) })
 		}
 	}
 }
@@ -177,10 +204,9 @@ func (s *symbol) warm(request HistoryRequest, candles []market.Candle) {
 // restart makes every indicator wait for new history and returns the requests for it.
 func (s *symbol) restart() []HistoryRequest {
 	var requests []HistoryRequest
-	s.waiting = 0
 	for _, series := range s.series {
-		s.waiting += series.restart()
-		requests = append(requests, series.request(s.name))
+		series.restart()
+		requests = append(requests, series.request(s.name, s.last))
 	}
 	return requests
 }

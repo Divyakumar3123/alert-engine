@@ -88,7 +88,7 @@ func TestLookScopesRulesAndHistory(t *testing.T) {
 	priced.state.Step(false)
 	symbols := map[string]*symbol{
 		"AAPL": {},
-		"MSFT": {price: 42, last: at, waiting: 1, sources: []*source{{}, {uses: []usedStudy{{study: &study{}}}}}},
+		"MSFT": {price: 42, last: at, sources: []*source{{}, {uses: []usedStudy{{study: &study{}}}}}},
 	}
 	e := runLookEngine(t, symbols,
 		&watch{rule: daily, symbol: "MSFT"}, &watch{rule: other, symbol: "AAPL"},
