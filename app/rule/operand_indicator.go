@@ -42,7 +42,8 @@ var indicatorOperand = operandKind{
 	name: "indicator",
 	doc: "a technical indicator on closed candles, with the API's own parameter names. Live rules (intraday intervals) can use " +
 		strings.Join(indicator.Live(), ", ") + "; daily rules (1day) can use every indicator of the API. " +
-		"For an indicator with several lines, \"output\" names one as in the API's reply, such as macd_signal or upper_band.",
+		"For an indicator with several lines, \"output\" names one as in the API's reply, such as macd_signal or lower_band. " +
+		"Without it the rule uses the first line of the reply: macd for macd, upper_band for bbands.",
 	schema: map[string]any{
 		"type":     "object",
 		"required": []string{"name", "interval"},
@@ -147,7 +148,7 @@ func indicatorKey(spec indicator.Spec, interval market.Interval, params indicato
 		parts = append(parts, name+"="+params[name])
 	}
 	key := spec.Name + "(" + strings.Join(parts, ",") + ")"
-	if output != spec.Default {
+	if output != spec.Outputs[0] {
 		key += "." + output
 	}
 	return key

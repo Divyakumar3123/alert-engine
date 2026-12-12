@@ -9,8 +9,7 @@ type Spec struct {
 	Name    string   `json:"name"`
 	Title   string   `json:"title"`
 	Params  []Param  `json:"params"`
-	Outputs []string `json:"outputs"` // names of its lines, as in the API's reply
-	Default string   `json:"default"` // the line a rule means when it names none; empty when it must name one
+	Outputs []string `json:"outputs"` // names of its lines, in the order of the API's reply; a rule that names none means the first
 }
 
 // Param is one setting of an indicator.

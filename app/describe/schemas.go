@@ -114,7 +114,7 @@ func catalogSchema() obj {
 	}, "min", "max", "choices")
 	spec := object(obj{
 		"name": text, "title": text, "params": array(param), "outputs": array(text),
-		"default": text, "live": boolean,
+		"live": boolean,
 	})
 	return object(obj{
 		"operators":  array(object(obj{"name": text, "doc": text})),

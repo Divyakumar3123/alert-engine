@@ -34,11 +34,12 @@ func Lookup(name string) (Spec, bool) {
 
 func Names() []string { return slices.Sorted(maps.Keys(catalog)) }
 
+// Output finds the line a rule means. Naming none means the first.
 func (s Spec) Output(name string) (string, error) {
-	if name == "" {
-		name = s.Default
-	}
-	if slices.Contains(s.Outputs, name) {
+	switch {
+	case name == "":
+		return s.Outputs[0], nil
+	case slices.Contains(s.Outputs, name):
 		return name, nil
 	}
 	return "", fmt.Errorf("output must be one of %s, got %q", strings.Join(s.Outputs, ", "), name)

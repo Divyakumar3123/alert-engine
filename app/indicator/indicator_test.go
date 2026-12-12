@@ -142,8 +142,14 @@ func TestCatalog(t *testing.T) {
 		if _, err := s.Settings(nil); err != nil {
 			t.Fatal(err)
 		}
-		if got, err := s.Output(""); got != s.Default || (err != nil) != (s.Default == "") {
-			t.Errorf("%s: %q, %v", name, got, err)
+		if len(s.Outputs) == 0 {
+			t.Errorf("%s has no line", name)
+		}
+	}
+	for name, first := range map[string]string{"rsi": "rsi", "macd": "macd", "bbands": "upper_band", "stoch": "slow_k", "stochrsi": "k"} {
+		s, _ := Lookup(name)
+		if got, err := s.Output(""); got != first || err != nil {
+			t.Errorf("%s without a line means %q, %v; want %q", name, got, err, first)
 		}
 	}
 	if _, err := New("atr", nil); err == nil || !strings.Contains(err.Error(), "bbands, ema") {

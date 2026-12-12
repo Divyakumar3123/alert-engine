@@ -76,7 +76,7 @@ function indicatorSettings(ind, meta, path, catalog, update) {
   }
   if (meta.outputs?.length > 1) {
     const choices = meta.outputs.map(o => [o, lineName(o)]);
-    controls.append(piece(path + ".output", select("Indicator line", choices, ind.output ?? meta.default ?? choices[0][0], v => {
+    controls.append(piece(path + ".output", select("Indicator line", choices, ind.output ?? choices[0][0], v => {
       ind.output = v;
       update();
     })));
